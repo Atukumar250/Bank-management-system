@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Dashboard – BankMS</title>
+  <title>BankMS Dashboard</title>
   <!-- Bootstrap 5 CDN -->
   <link href="assets/bootstrap.min.css" rel="stylesheet"/>
   <!-- Bootstrap Icons -->
@@ -27,8 +27,8 @@
 
 
     <ul class="nav flex-column px-2 py-3 flex-grow-1">
-      <li class="nav-item"><a class="nav-link sidebar-link active" href="index.html">Customer Dashboard</a></li>
-      <li class="nav-item"><a class="nav-link sidebar-link " href="admin.html">Admin Dashboard</a></li>
+      <li class="nav-item"><a class="nav-link sidebar-link active" data-role-link="customer" href="#customer">Customer Dashboard</a></li>
+      <li class="nav-item"><a class="nav-link sidebar-link " data-role-link="admin" href="#admin">Admin Dashboard</a></li>
     </ul>
 
   </nav>
@@ -38,9 +38,9 @@
     <!-- Topbar -->
     <header class="topbar shadow-sm d-flex align-items-center px-4 py-2 bg-white">
       <button class="btn btn-sm btn-outline-secondary me-3 d-none d-md-none" id="sidebar-toggle"><i class="bi bi-list"></i></button>
-      <h6 class="mb-0 fw-semibold text-dark-blue">My Dashboard</h6>
+      <h6 class="mb-0 fw-semibold text-dark-blue"><span id="simulation-title">Customer Dashboard</span></h6>
       <div class="ms-auto d-flex align-items-center gap-2">
-        <span class="badge bg-primary">CUSTOMER</span>
+        <span class="badge bg-primary" id="simulation-role">CUSTOMER</span>
 
       </div>
     </header>
@@ -55,234 +55,109 @@
     <!-- Main content -->
     <main class="flex-grow-1 p-4">
 
-      <div class="alert alert-info" role="status">Read-only preview with sample data.</div>
+      <div class="alert alert-info" role="status">Banking simulation. All transactions use sample funds.</div>
       <nav class="d-md-none mb-3" aria-label="Dashboard previews">
-        <a href="index.html" class="btn btn-sm btn-outline-primary">Customer</a>
-        <a href="admin.html" class="btn btn-sm btn-outline-primary">Admin</a>
+        <a data-role-link="customer" href="#customer" class="btn btn-sm btn-outline-primary">Customer</a>
+        <a data-role-link="admin" href="#admin" class="btn btn-sm btn-outline-primary">Admin</a>
       </nav>
 
 
-<!-- KPI Row -->
-<div class="row g-3 mb-4">
-  <div class="col-sm-6 col-xl-3">
-    <div class="card kpi-card p-3">
-      <div class="d-flex align-items-center">
-        <div class="kpi-icon bg-primary bg-opacity-10 text-primary me-3"><i class="bi bi-wallet2"></i></div>
-        <div>
-          <div class="text-muted small">Total Balance</div>
-          <div class="fw-bold fs-5">₹18,100.00</div>
+<div id="simulation" data-role="customer">
+  <noscript><div class="alert alert-warning">Enable JavaScript to use the banking simulation.</div></noscript>
+  <div id="simulation-storage" class="alert alert-warning" hidden>
+    Browser storage is unavailable. Changes last until you reload this page.
+  </div>
+  <div id="simulation-message" class="alert" role="status" aria-live="polite" hidden></div>
+  <div id="simulation-stats" class="row g-3 mb-4"></div>
+
+  <section id="customer-actions" class="card p-3 mb-4" aria-labelledby="action-heading" hidden>
+    <h2 id="action-heading" class="h6 mb-3">Quick Actions</h2>
+    <div class="d-flex flex-wrap gap-2" aria-label="Banking actions">
+      <button type="button" class="btn btn-outline-success" data-action="deposit">Deposit</button>
+      <button type="button" class="btn btn-outline-danger" data-action="withdraw">Withdraw</button>
+      <button type="button" class="btn btn-outline-primary" data-action="transfer">Transfer</button>
+      <button type="button" class="btn btn-outline-primary" data-action="open">Open Account</button>
+    </div>
+    <form id="simulation-form" class="mt-3" hidden>
+      <h3 id="simulation-form-title" class="h6"></h3>
+      <div class="row g-3 align-items-end">
+        <div class="col-md" id="simulation-source-row">
+          <label class="form-label" for="simulation-source">Account</label>
+          <select id="simulation-source" class="form-select" required></select>
+        </div>
+        <div class="col-md" id="simulation-target-row" hidden>
+          <label class="form-label" for="simulation-target">Recipient account</label>
+          <select id="simulation-target" class="form-select"></select>
+        </div>
+        <div class="col-md" id="simulation-type-row" hidden>
+          <label class="form-label" for="simulation-type">Account type</label>
+          <select id="simulation-type" class="form-select">
+            <option value="SAVINGS">Savings</option>
+            <option value="CURRENT">Current</option>
+          </select>
+        </div>
+        <div class="col-md">
+          <label class="form-label" for="simulation-amount">Amount (₹)</label>
+          <input id="simulation-amount" class="form-control" type="number" min="0.01" max="1000000000" step="0.01" required>
+        </div>
+        <div class="col-md-auto d-flex gap-2">
+          <button id="simulation-submit" class="btn btn-primary" type="submit">Submit</button>
+          <button id="simulation-cancel" class="btn btn-outline-secondary" type="button">Cancel</button>
         </div>
       </div>
-    </div>
-  </div>
-  <div class="col-sm-6 col-xl-3">
-    <div class="card kpi-card p-3">
-      <div class="d-flex align-items-center">
-        <div class="kpi-icon bg-success bg-opacity-10 text-success me-3"><i class="bi bi-credit-card"></i></div>
-        <div>
-          <div class="text-muted small">Accounts</div>
-          <div class="fw-bold fs-5">1</div>
-        </div>
+    </form>
+  </section>
+
+  <div id="simulation-charts" class="row g-3 mb-4" hidden>
+    <section class="col-lg-8">
+      <div class="card p-3 h-100">
+        <h2 class="h6 mb-3">Deposits and Withdrawals (Last 7 Days)</h2>
+        <div style="height: 230px"><canvas id="simulation-volume" role="img" aria-label="Deposits and withdrawals by day"></canvas></div>
       </div>
-    </div>
-  </div>
-  <div class="col-sm-6 col-xl-3">
-    <div class="card kpi-card p-3">
-      <div class="d-flex align-items-center">
-        <div class="kpi-icon bg-info bg-opacity-10 text-info me-3"><i class="bi bi-clock-history"></i></div>
-        <div>
-          <div class="text-muted small">Recent Txns</div>
-          <div class="fw-bold fs-5">9</div>
-        </div>
+    </section>
+    <section class="col-lg-4">
+      <div class="card p-3 h-100">
+        <h2 class="h6 mb-3">Account Status</h2>
+        <div style="height: 230px"><canvas id="simulation-status" role="img" aria-label="Active and frozen accounts"></canvas></div>
       </div>
-    </div>
-  </div>
-  <div class="col-sm-6 col-xl-3">
-    <div class="card kpi-card p-3">
-      <div class="d-flex align-items-center">
-        <div class="kpi-icon bg-warning bg-opacity-10 text-warning me-3"><i class="bi bi-person-check"></i></div>
-        <div>
-          <div class="text-muted small">Member Since</div>
-          <div class="fw-bold">Jun 2026</div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-
-
-<!-- Accounts -->
-<div class="row g-3 mb-4">
-  <div class="col-lg-5">
-    <div class="card h-100">
-      <div class="card-header bg-white fw-semibold border-bottom d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-credit-card me-1 text-primary"></i>My Accounts</span>
-
-      </div>
-      <div class="card-body p-0">
-
-        <div class="list-group list-group-flush">
-
-
-          <div class="list-group-item px-3 py-2">
-
-            <div class="d-flex justify-content-between align-items-center">
-              <div>
-                <div class="fw-semibold small">000000000001</div>
-                <div class="text-muted smaller">SAVINGS</div>
-              </div>
-              <div class="text-end">
-                <div class="fw-bold">₹18,100.00</div>
-                <span class="badge bg-success smaller">ACTIVE</span>
-              </div>
-            </div>
-          </div>
-
-        </div>
-
-      </div>
-    </div>
+    </section>
   </div>
 
-  <!-- Recent Transactions -->
-  <div class="col-lg-7">
-    <div class="card h-100">
-      <div class="card-header bg-white fw-semibold border-bottom d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-clock-history me-1 text-primary"></i>Recent Transactions</span>
+  <section class="card mb-4" aria-labelledby="simulation-accounts-heading">
+    <div class="card-header bg-white">
+      <h2 id="simulation-accounts-heading" class="h6 mb-0">Accounts</h2>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Account</th><th>Customer</th><th>Type</th><th>Balance</th><th>Status</th><th id="simulation-controls-heading" hidden>Action</th></tr></thead>
+        <tbody id="simulation-accounts"></tbody>
+      </table>
+    </div>
+  </section>
 
-      </div>
-      <div class="card-body p-0">
-
-        <div class="table-responsive">
-          <table class="table table-hover mb-0 small">
-            <thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>Balance After</th></tr></thead>
-            <tbody>
-
-              <tr>
-                <td class="text-muted">30 Nov 14:00</td>
-                <td>
-
-                    <span class="badge badge-withdrawal">Withdrawal</span>
-
-                </td>
-                <td class="fw-semibold text-danger">
-                  -₹500.00
-                </td>
-                <td>₹18,100.00</td>
-              </tr>
-
-              <tr>
-                <td class="text-muted">30 Nov 10:00</td>
-                <td>
-
-                    <span class="badge badge-deposit">Deposit</span>
-
-                </td>
-                <td class="fw-semibold text-success">
-                  +₹2,000.00
-                </td>
-                <td>₹18,600.00</td>
-              </tr>
-
-              <tr>
-                <td class="text-muted">29 Nov 10:00</td>
-                <td>
-
-                    <span class="badge badge-deposit">Deposit</span>
-
-                </td>
-                <td class="fw-semibold text-success">
-                  +₹4,300.00
-                </td>
-                <td>₹16,600.00</td>
-              </tr>
-
-              <tr>
-                <td class="text-muted">28 Nov 14:00</td>
-                <td>
-
-                    <span class="badge badge-withdrawal">Withdrawal</span>
-
-                </td>
-                <td class="fw-semibold text-danger">
-                  -₹1,500.00
-                </td>
-                <td>₹12,300.00</td>
-              </tr>
-
-              <tr>
-                <td class="text-muted">27 Nov 14:00</td>
-                <td>
-
-                    <span class="badge badge-withdrawal">Withdrawal</span>
-
-                </td>
-                <td class="fw-semibold text-danger">
-                  -₹400.00
-                </td>
-                <td>₹13,800.00</td>
-              </tr>
-
-              <tr>
-                <td class="text-muted">27 Nov 10:00</td>
-                <td>
-
-                    <span class="badge badge-deposit">Deposit</span>
-
-                </td>
-                <td class="fw-semibold text-success">
-                  +₹900.00
-                </td>
-                <td>₹14,200.00</td>
-              </tr>
-
-              <tr>
-                <td class="text-muted">26 Nov 10:00</td>
-                <td>
-
-                    <span class="badge badge-deposit">Deposit</span>
-
-                </td>
-                <td class="fw-semibold text-success">
-                  +₹2,600.00
-                </td>
-                <td>₹13,300.00</td>
-              </tr>
-
-              <tr>
-                <td class="text-muted">25 Nov 14:00</td>
-                <td>
-
-                    <span class="badge badge-withdrawal">Withdrawal</span>
-
-                </td>
-                <td class="fw-semibold text-danger">
-                  -₹800.00
-                </td>
-                <td>₹10,700.00</td>
-              </tr>
-
-              <tr>
-                <td class="text-muted">24 Nov 10:00</td>
-                <td>
-
-                    <span class="badge badge-deposit">Deposit</span>
-
-                </td>
-                <td class="fw-semibold text-success">
-                  +₹3,500.00
-                </td>
-                <td>₹11,500.00</td>
-              </tr>
-
-            </tbody>
-          </table>
-        </div>
-
+  <section class="card" aria-labelledby="simulation-history-heading">
+    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <h2 id="simulation-history-heading" class="h6 mb-0">Transaction History</h2>
+      <div class="d-flex flex-wrap gap-2">
+        <label class="visually-hidden" for="simulation-filter">Filter transactions</label>
+        <select class="form-select form-select-sm w-auto" id="simulation-filter">
+          <option value="">All types</option>
+          <option value="Deposit">Deposits</option>
+          <option value="Withdrawal">Withdrawals</option>
+          <option value="Transfer">Transfers</option>
+          <option value="Opening Deposit">Opening deposits</option>
+        </select>
+        <button id="simulation-export" class="btn btn-sm btn-outline-primary" type="button">Export CSV</button>
       </div>
     </div>
-  </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Date</th><th>Type</th><th>Account</th><th>Amount</th><th>Balance After</th></tr></thead>
+        <tbody id="simulation-history"></tbody>
+      </table>
+    </div>
+  </section>
+  <button id="simulation-reset" type="button" class="btn btn-sm btn-outline-secondary mt-3">Reset Sample Data</button>
 </div>
 
     </main>
@@ -299,6 +174,8 @@
 <script src="assets/bootstrap.bundle.min.js"></script>
 <script src="assets/chart.umd.min.js"></script>
 <script src="assets/main.js"></script>
+
+<script src="assets/simulation.js"></script>
 
 </body>
 </html>

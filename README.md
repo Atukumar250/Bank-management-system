@@ -61,8 +61,10 @@ erDiagram
 
 Open `dashboard-preview/index.html` in a browser to see the customer dashboard.
 Use **Admin Dashboard** to switch views. Keep the `dashboard-preview` folder
-together when copying it. The offline preview includes its styles, charts, and
-sample data, and opens without Python, a server, or internet access.
+together when copying it. The offline simulation opens without Python, a server, or internet access.
+Try a deposit, withdrawal, transfer, or opening a sample account. Admins can
+freeze and unfreeze accounts. Both views support transaction filters and CSV
+exports. Changes are saved in the current browser when storage is available.
 
 To run the same preview with Flask on Windows, use PowerShell from the project
 directory. If Flask is already installed in `.venv`, run only the last command.
@@ -74,7 +76,7 @@ py -3 -m venv .venv
 ```
 
 Open [http://127.0.0.1:5000/](http://127.0.0.1:5000/) and switch between customer
-and admin views. Preview mode uses read-only sample data and requires no login,
+and admin views. Preview mode uses simulated funds and requires no login,
 database, or `.env` settings. The full app uses the hosted setup below.
 
 ## Run locally with hosted PostgreSQL

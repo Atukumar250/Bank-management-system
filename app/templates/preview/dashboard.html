@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}BankMS Dashboard{% endblock %}
+{% block page_title %}<span id="simulation-title">{{ preview_role|title }} Dashboard</span>{% endblock %}
+
+{% block content %}
+<div id="simulation" data-role="{{ preview_role }}">
+  <noscript><div class="alert alert-warning">Enable JavaScript to use the banking simulation.</div></noscript>
+  <div id="simulation-storage" class="alert alert-warning" hidden>
+    Browser storage is unavailable. Changes last until you reload this page.
+  </div>
+  <div id="simulation-message" class="alert" role="status" aria-live="polite" hidden></div>
+  <div id="simulation-stats" class="row g-3 mb-4"></div>
+
+  <section id="customer-actions" class="card p-3 mb-4" aria-labelledby="action-heading" hidden>
+    <h2 id="action-heading" class="h6 mb-3">Quick Actions</h2>
+    <div class="d-flex flex-wrap gap-2" aria-label="Banking actions">
+      <button type="button" class="btn btn-outline-success" data-action="deposit">Deposit</button>
+      <button type="button" class="btn btn-outline-danger" data-action="withdraw">Withdraw</button>
+      <button type="button" class="btn btn-outline-primary" data-action="transfer">Transfer</button>
+      <button type="button" class="btn btn-outline-primary" data-action="open">Open Account</button>
+    </div>
+    <form id="simulation-form" class="mt-3" hidden>
+      <h3 id="simulation-form-title" class="h6"></h3>
+      <div class="row g-3 align-items-end">
+        <div class="col-md" id="simulation-source-row">
+          <label class="form-label" for="simulation-source">Account</label>
+          <select id="simulation-source" class="form-select" required></select>
+        </div>
+        <div class="col-md" id="simulation-target-row" hidden>
+          <label class="form-label" for="simulation-target">Recipient account</label>
+          <select id="simulation-target" class="form-select"></select>
+        </div>
+        <div class="col-md" id="simulation-type-row" hidden>
+          <label class="form-label" for="simulation-type">Account type</label>
+          <select id="simulation-type" class="form-select">
+            <option value="SAVINGS">Savings</option>
+            <option value="CURRENT">Current</option>
+          </select>
+        </div>
+        <div class="col-md">
+          <label class="form-label" for="simulation-amount">Amount (₹)</label>
+          <input id="simulation-amount" class="form-control" type="number" min="0.01" max="1000000000" step="0.01" required>
+        </div>
+        <div class="col-md-auto d-flex gap-2">
+          <button id="simulation-submit" class="btn btn-primary" type="submit">Submit</button>
+          <button id="simulation-cancel" class="btn btn-outline-secondary" type="button">Cancel</button>
+        </div>
+      </div>
+    </form>
+  </section>
+
+  <div id="simulation-charts" class="row g-3 mb-4" hidden>
+    <section class="col-lg-8">
+      <div class="card p-3 h-100">
+        <h2 class="h6 mb-3">Deposits and Withdrawals (Last 7 Days)</h2>
+        <div style="height: 230px"><canvas id="simulation-volume" role="img" aria-label="Deposits and withdrawals by day"></canvas></div>
+      </div>
+    </section>
+    <section class="col-lg-4">
+      <div class="card p-3 h-100">
+        <h2 class="h6 mb-3">Account Status</h2>
+        <div style="height: 230px"><canvas id="simulation-status" role="img" aria-label="Active and frozen accounts"></canvas></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="card mb-4" aria-labelledby="simulation-accounts-heading">
+    <div class="card-header bg-white">
+      <h2 id="simulation-accounts-heading" class="h6 mb-0">Accounts</h2>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Account</th><th>Customer</th><th>Type</th><th>Balance</th><th>Status</th><th id="simulation-controls-heading" hidden>Action</th></tr></thead>
+        <tbody id="simulation-accounts"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="simulation-history-heading">
+    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <h2 id="simulation-history-heading" class="h6 mb-0">Transaction History</h2>
+      <div class="d-flex flex-wrap gap-2">
+        <label class="visually-hidden" for="simulation-filter">Filter transactions</label>
+        <select class="form-select form-select-sm w-auto" id="simulation-filter">
+          <option value="">All types</option>
+          <option value="Deposit">Deposits</option>
+          <option value="Withdrawal">Withdrawals</option>
+          <option value="Transfer">Transfers</option>
+          <option value="Opening Deposit">Opening deposits</option>
+        </select>
+        <button id="simulation-export" class="btn btn-sm btn-outline-primary" type="button">Export CSV</button>
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Date</th><th>Type</th><th>Account</th><th>Amount</th><th>Balance After</th></tr></thead>
+        <tbody id="simulation-history"></tbody>
+      </table>
+    </div>
+  </section>
+  <button id="simulation-reset" type="button" class="btn btn-sm btn-outline-secondary mt-3">Reset Sample Data</button>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/simulation.js') }}"></script>
+{% endblock %}

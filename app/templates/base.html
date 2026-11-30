@@ -27,8 +27,8 @@
 
     {% if dashboard_preview %}
     <ul class="nav flex-column px-2 py-3 flex-grow-1">
-      <li class="nav-item"><a class="nav-link sidebar-link {% if not current_user.is_admin %}active{% endif %}" href="{{ url_for('customer_dashboard') }}">Customer Dashboard</a></li>
-      <li class="nav-item"><a class="nav-link sidebar-link {% if current_user.is_admin %}active{% endif %}" href="{{ url_for('admin_dashboard') }}">Admin Dashboard</a></li>
+      <li class="nav-item"><a class="nav-link sidebar-link {% if not current_user.is_admin %}active{% endif %}" data-role-link="customer" href="#customer">Customer Dashboard</a></li>
+      <li class="nav-item"><a class="nav-link sidebar-link {% if current_user.is_admin %}active{% endif %}" data-role-link="admin" href="#admin">Admin Dashboard</a></li>
     </ul>
     {% else %}
     <ul class="nav flex-column px-2 py-3 flex-grow-1">
@@ -68,7 +68,7 @@
       <button class="btn btn-sm btn-outline-secondary me-3 d-none d-md-none" id="sidebar-toggle"><i class="bi bi-list"></i></button>
       <h6 class="mb-0 fw-semibold text-dark-blue">{% block page_title %}Bank Management System{% endblock %}</h6>
       <div class="ms-auto d-flex align-items-center gap-2">
-        <span class="badge bg-primary">{{ current_user.role.value }}</span>
+        <span class="badge bg-primary"{% if dashboard_preview %} id="simulation-role"{% endif %}>{{ current_user.role.value }}</span>
         {% if not dashboard_preview and not current_user.is_admin %}
         <a href="{{ url_for('customer.open_account') }}" class="btn btn-sm btn-primary"><i class="bi bi-plus-circle me-1"></i>New Account</a>
         {% endif %}
@@ -90,10 +90,10 @@
     <!-- Main content -->
     <main class="flex-grow-1 p-4">
       {% if dashboard_preview %}
-      <div class="alert alert-info" role="status">Read-only preview with sample data.</div>
+      <div class="alert alert-info" role="status">Banking simulation. All transactions use sample funds.</div>
       <nav class="d-md-none mb-3" aria-label="Dashboard previews">
-        <a href="{{ url_for('customer_dashboard') }}" class="btn btn-sm btn-outline-primary">Customer</a>
-        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-sm btn-outline-primary">Admin</a>
+        <a data-role-link="customer" href="#customer" class="btn btn-sm btn-outline-primary">Customer</a>
+        <a data-role-link="admin" href="#admin" class="btn btn-sm btn-outline-primary">Admin</a>
       </nav>
       {% endif %}
       {% block content %}{% endblock %}
