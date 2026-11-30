@@ -74,10 +74,11 @@ def _configure_database(app: Flask) -> None:
     except ArgumentError:
         raise RuntimeError("Set DATABASE_URL to a hosted PostgreSQL or MySQL URL.") from None
 
-    if url.get_backend_name() not in {"postgresql", "mysql"} or not url.host:
+    drivers = {"postgresql": "postgresql+psycopg2", "mysql": "mysql+pymysql"}
+    if url.get_backend_name() not in drivers or not url.host:
         raise RuntimeError("Set DATABASE_URL to a hosted PostgreSQL or MySQL URL.")
-    if url.get_backend_name() == "mysql" and url.drivername == "mysql":
-        url = url.set(drivername="mysql+pymysql")
+    if url.drivername in drivers:
+        url = url.set(drivername=drivers[url.drivername])
     app.config["SQLALCHEMY_DATABASE_URI"] = url
     app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"pool_pre_ping": True}
 
