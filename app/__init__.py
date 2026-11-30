@@ -30,6 +30,11 @@ def create_app(config_object=DevelopmentConfig):
     with app.app_context():
         from .models import User, Account, Transaction, AuditLog  # noqa: F401
 
+    from .cli import create_admin, init_db
+
+    app.cli.add_command(init_db)
+    app.cli.add_command(create_admin)
+
     # Register blueprints
     from .blueprints.auth import auth_bp
     from .blueprints.customer import customer_bp
