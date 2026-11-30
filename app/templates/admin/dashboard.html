@@ -72,7 +72,9 @@
 <div class="card">
   <div class="card-header bg-white fw-semibold d-flex justify-content-between align-items-center">
     <span><i class="bi bi-clock-history me-1 text-primary"></i>Recent Transactions</span>
+    {% if not dashboard_preview %}
     <a href="{{ url_for('admin.transactions') }}" class="btn btn-sm btn-outline-primary">View All</a>
+    {% endif %}
   </div>
   <div class="table-responsive">
     <table class="table table-hover mb-0 small">

@@ -51,6 +51,7 @@
   </div>
 </div>
 
+{% if not dashboard_preview %}
 <!-- Quick Actions -->
 <div class="row g-3 mb-4">
   <div class="col-12">
@@ -67,19 +68,25 @@
   </div>
 </div>
 
+{% endif %}
+
 <!-- Accounts -->
 <div class="row g-3 mb-4">
   <div class="col-lg-5">
     <div class="card h-100">
       <div class="card-header bg-white fw-semibold border-bottom d-flex justify-content-between align-items-center">
         <span><i class="bi bi-credit-card me-1 text-primary"></i>My Accounts</span>
-        <a href="{{ url_for('customer.accounts') }}" class="btn btn-sm btn-outline-primary">View All</a>
+        {% if not dashboard_preview %}<a href="{{ url_for('customer.accounts') }}" class="btn btn-sm btn-outline-primary">View All</a>{% endif %}
       </div>
       <div class="card-body p-0">
         {% if accounts %}
         <div class="list-group list-group-flush">
           {% for acc in accounts %}
+          {% if dashboard_preview %}
+          <div class="list-group-item px-3 py-2">
+          {% else %}
           <a href="{{ url_for('customer.account_detail', account_id=acc.id) }}" class="list-group-item list-group-item-action px-3 py-2">
+          {% endif %}
             <div class="d-flex justify-content-between align-items-center">
               <div>
                 <div class="fw-semibold small">{{ acc.account_number }}</div>
@@ -90,13 +97,13 @@
                 <span class="badge {% if acc.status.value == 'ACTIVE' %}bg-success{% elif acc.status.value == 'FROZEN' %}bg-warning text-dark{% else %}bg-secondary{% endif %} smaller">{{ acc.status.value }}</span>
               </div>
             </div>
-          </a>
+          {% if dashboard_preview %}</div>{% else %}</a>{% endif %}
           {% endfor %}
         </div>
         {% else %}
         <div class="p-4 text-center text-muted">
           <i class="bi bi-credit-card fs-2 d-block mb-2"></i>
-          No accounts yet. <a href="{{ url_for('customer.open_account') }}">Open one now</a>.
+          No accounts yet.{% if not dashboard_preview %} <a href="{{ url_for('customer.open_account') }}">Open one now</a>.{% endif %}
         </div>
         {% endif %}
       </div>
@@ -108,7 +115,7 @@
     <div class="card h-100">
       <div class="card-header bg-white fw-semibold border-bottom d-flex justify-content-between align-items-center">
         <span><i class="bi bi-clock-history me-1 text-primary"></i>Recent Transactions</span>
-        <a href="{{ url_for('customer.transactions') }}" class="btn btn-sm btn-outline-primary">View All</a>
+        {% if not dashboard_preview %}<a href="{{ url_for('customer.transactions') }}" class="btn btn-sm btn-outline-primary">View All</a>{% endif %}
       </div>
       <div class="card-body p-0">
         {% if recent_txns %}

@@ -25,6 +25,12 @@
     </div>
     <hr class="text-white-50 my-0"/>
 
+    {% if dashboard_preview %}
+    <ul class="nav flex-column px-2 py-3 flex-grow-1">
+      <li class="nav-item"><a class="nav-link sidebar-link {% if not current_user.is_admin %}active{% endif %}" href="{{ url_for('customer_dashboard') }}">Customer Dashboard</a></li>
+      <li class="nav-item"><a class="nav-link sidebar-link {% if current_user.is_admin %}active{% endif %}" href="{{ url_for('admin_dashboard') }}">Admin Dashboard</a></li>
+    </ul>
+    {% else %}
     <ul class="nav flex-column px-2 py-3 flex-grow-1">
       {% if current_user.is_admin %}
       <li class="nav-item"><a class="nav-link sidebar-link {% if request.blueprint == 'admin' and request.endpoint == 'admin.dashboard' %}active{% endif %}" href="{{ url_for('admin.dashboard') }}"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a></li>
@@ -52,6 +58,7 @@
       </div>
       <a href="{{ url_for('auth.logout') }}" class="btn btn-sm btn-outline-light w-100"><i class="bi bi-box-arrow-right me-1"></i>Logout</a>
     </div>
+    {% endif %}
   </nav>
 
   <!-- ── Page content ── -->
@@ -62,7 +69,7 @@
       <h6 class="mb-0 fw-semibold text-dark-blue">{% block page_title %}Bank Management System{% endblock %}</h6>
       <div class="ms-auto d-flex align-items-center gap-2">
         <span class="badge bg-primary">{{ current_user.role.value }}</span>
-        {% if not current_user.is_admin %}
+        {% if not dashboard_preview and not current_user.is_admin %}
         <a href="{{ url_for('customer.open_account') }}" class="btn btn-sm btn-primary"><i class="bi bi-plus-circle me-1"></i>New Account</a>
         {% endif %}
       </div>
@@ -82,6 +89,13 @@
 
     <!-- Main content -->
     <main class="flex-grow-1 p-4">
+      {% if dashboard_preview %}
+      <div class="alert alert-info" role="status">Read-only preview with sample data.</div>
+      <nav class="d-md-none mb-3" aria-label="Dashboard previews">
+        <a href="{{ url_for('customer_dashboard') }}" class="btn btn-sm btn-outline-primary">Customer</a>
+        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-sm btn-outline-primary">Admin</a>
+      </nav>
+      {% endif %}
       {% block content %}{% endblock %}
     </main>
 

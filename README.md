@@ -57,6 +57,21 @@ erDiagram
     }
 ```
 
+## Preview the dashboards without a database
+
+From the project directory in Windows PowerShell, run these commands. If you
+already installed the dependencies in `.venv`, run only the last command.
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m flask --app preview run
+```
+
+Open [http://127.0.0.1:5000/](http://127.0.0.1:5000/) and switch between customer
+and admin views. Preview mode uses read-only sample data and requires no login,
+database, or `.env` settings. The full app uses the hosted setup below.
+
 ## Run locally with hosted PostgreSQL
 
 Use Python 3.11 or newer and a hosted PostgreSQL database. The database user
