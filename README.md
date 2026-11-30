@@ -59,8 +59,13 @@ erDiagram
 
 ## Preview the dashboards without a database
 
-From the project directory in Windows PowerShell, run these commands. If you
-already installed Flask in `.venv`, run only the last command.
+Open `dashboard-preview/index.html` in a browser to see the customer dashboard.
+Use **Admin Dashboard** to switch views. Keep the `dashboard-preview` folder
+together when copying it. The offline preview includes its styles, charts, and
+sample data, and opens without Python, a server, or internet access.
+
+To run the same preview with Flask on Windows, use PowerShell from the project
+directory. If Flask is already installed in `.venv`, run only the last command.
 
 ```powershell
 py -3 -m venv .venv
