@@ -62,9 +62,15 @@ erDiagram
 Open `dashboard-preview/index.html` in a browser to see the customer dashboard.
 Use **Admin Dashboard** to switch views. Keep the `dashboard-preview` folder
 together when copying it. The offline simulation opens without Python, a server, or internet access.
-Try a deposit, withdrawal, transfer, or opening a sample account. Admins can
-freeze and unfreeze accounts. Both views support transaction filters and CSV
-exports. Changes are saved in the current browser when storage is available.
+Try deposits, withdrawals, transfers, and account opening or closure. Closure pays
+out the remaining sample balance and records it in the transaction history. Admins
+can freeze, unfreeze, and close accounts. The shared Activity feed shows customer
+and admin actions, and customers see activity for their own accounts.
+
+Use the same browser profile to share the simulation state across views. With the
+Flask preview, customer and admin tabs at the same localhost address update each
+other automatically. The offline copy switches views within one page. Browser
+storage saves changes when available. Both views can filter and export transactions.
 
 To run the same preview with Flask on Windows, use PowerShell from the project
 directory. If Flask is already installed in `.venv`, run only the last command.

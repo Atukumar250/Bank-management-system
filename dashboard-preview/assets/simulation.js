@@ -6,12 +6,13 @@
   const dateFormat = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
   const formatMoney = cents => money.format(cents / 100);
   const minimum = { SAVINGS: 50000, CURRENT: 100000 };
-  const actions = { deposit: 'Deposit', withdraw: 'Withdraw', transfer: 'Transfer', open: 'Open Account' };
+  const actions = { deposit: 'Deposit', withdraw: 'Withdraw', transfer: 'Transfer', open: 'Open Account', close: 'Close Account' };
   const form = byId('simulation-form');
   const source = byId('simulation-source');
   const target = byId('simulation-target');
   const amountInput = byId('simulation-amount');
   const filter = byId('simulation-filter');
+  const accountFilter = byId('simulation-account-filter');
   let role;
   let selectedAction;
   let charts;
@@ -22,6 +23,27 @@
     state.transactions.push({
       account: account.number, type, amount, balance: account.balance, date: date.toISOString()
     });
+  }
+
+  function addActivity(action, accounts, amount = null, date = new Date(), actor = role) {
+    state.activity.push({
+      action, accounts: accounts.map(account => account.number),
+      amount, actor, date: date.toISOString()
+    });
+  }
+
+  function isActive(account) {
+    return !account.frozen && !account.closed;
+  }
+
+  function updateState(action) {
+    const apply = () => {
+      state = loadState() || state;
+      action();
+      render();
+    };
+    if (navigator.locks) return navigator.locks.request(storageKey, apply);
+    apply();
   }
 
   function dayAtOffset(offset) {
@@ -35,6 +57,7 @@
     state = {
       nextNumber: 4,
       transactions: [],
+      activity: [],
       accounts: [
         { number: '000000000001', owner: 'Asha Patel', type: 'SAVINGS', balance: 0, frozen: false },
         { number: '000000000002', owner: 'Asha Patel', type: 'CURRENT', balance: 0, frozen: false },
@@ -48,13 +71,27 @@
     record(savings, 'Withdrawal', -150000, dayAtOffset(-3));
     record(current, 'Withdrawal', -45000, dayAtOffset(-2));
     record(savings, 'Deposit', 320000, dayAtOffset(-1));
+    state.activity = activityFromTransactions(state.transactions);
+  }
+
+  function activityFromTransactions(transactions) {
+    return transactions.map(item => ({
+      action: item.type === 'Opening Deposit' ? 'Account opened' : item.type,
+      accounts: [item.account],
+      amount: Math.abs(item.amount),
+      date: item.date,
+      actor: 'customer'
+    }));
   }
 
   function loadState() {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey));
       if (saved && Array.isArray(saved.accounts) && Array.isArray(saved.transactions) &&
-          Number.isSafeInteger(saved.nextNumber)) return saved;
+          Number.isSafeInteger(saved.nextNumber)) {
+        if (!Array.isArray(saved.activity)) saved.activity = activityFromTransactions(saved.transactions);
+        return saved;
+      }
     } catch {
       // A clean simulation is available even with browser storage disabled.
     }
@@ -90,7 +127,7 @@
   }
 
   function updateTargets() {
-    optionList(target, state.accounts.filter(account => !account.frozen && account.number !== source.value));
+    optionList(target, state.accounts.filter(account => isActive(account) && account.number !== source.value));
   }
 
   function showAction(action) {
@@ -107,47 +144,72 @@
     target.required = action === 'transfer';
     byId('simulation-type-row').hidden = action !== 'open';
     byId('simulation-type').disabled = action !== 'open';
-    optionList(source, customerAccounts().filter(account => !account.frozen));
+    byId('simulation-amount-row').hidden = action === 'close';
+    amountInput.disabled = action === 'close';
+    optionList(source, customerAccounts().filter(isActive));
     updateTargets();
-    amountInput.focus();
+    (action === 'close' ? source : amountInput).focus();
   }
 
   function completeAction(event) {
     event.preventDefault();
     if (role !== 'customer') return;
+    const action = selectedAction;
+    const sourceNumber = source.value;
+    const targetNumber = target.value;
+    const type = byId('simulation-type').value;
     const amount = Math.round(Number(amountInput.value) * 100);
-    if (!Number.isSafeInteger(amount) || amount < 1 || amount > 100000000000) {
-      return notify('Enter an amount between ₹0.01 and ₹1,000,000,000.', true);
-    }
-    if (selectedAction === 'open') {
-      const type = byId('simulation-type').value;
-      if (amount < minimum[type]) return notify('Opening deposit must be at least ' + formatMoney(minimum[type]) + '.', true);
-      const number = String(state.nextNumber++).padStart(12, '0');
-      const account = { number, owner: 'Asha Patel', type, balance: 0, frozen: false };
-      state.accounts.push(account);
-      record(account, 'Opening Deposit', amount);
-    } else {
-      const account = customerAccounts().find(item => item.number === source.value && !item.frozen);
-      if (!account) return notify('Select an active account.', true);
-      if (selectedAction !== 'deposit' && account.balance - amount < minimum[account.type]) {
-        return notify('This account must keep at least ' + formatMoney(minimum[account.type]) + '.', true);
+
+    updateState(() => {
+      if (action !== 'close' &&
+          (!Number.isSafeInteger(amount) || amount < 1 || amount > 100000000000)) {
+        return notify('Enter an amount between ₹0.01 and ₹1,000,000,000.', true);
       }
-      if (selectedAction === 'transfer') {
-        const recipient = state.accounts.find(item => item.number === target.value && !item.frozen && item !== account);
-        if (!recipient) return notify('Select a different active recipient account.', true);
-        const date = new Date();
-        record(account, 'Transfer Out', -amount, date);
-        record(recipient, 'Transfer In', amount, date);
-      } else if (selectedAction === 'withdraw') {
-        record(account, 'Withdrawal', -amount);
+      if (action === 'open') {
+        if (amount < minimum[type]) return notify('Opening deposit must be at least ' + formatMoney(minimum[type]) + '.', true);
+        const number = String(state.nextNumber++).padStart(12, '0');
+        const account = { number, owner: 'Asha Patel', type, balance: 0, frozen: false };
+        state.accounts.push(account);
+        record(account, 'Opening Deposit', amount);
+        addActivity('Account opened', [account], amount);
       } else {
-        record(account, 'Deposit', amount);
+        const account = customerAccounts().find(item => item.number === sourceNumber && isActive(item));
+        if (!account) return notify('Select an active account.', true);
+        if (action === 'close') {
+          if (!closeAccount(account)) return;
+        } else {
+          if (action !== 'deposit' && account.balance - amount < minimum[account.type]) {
+            return notify('This account must keep at least ' + formatMoney(minimum[account.type]) + '.', true);
+          }
+          if (action === 'transfer') {
+            const recipient = state.accounts.find(item => item.number === targetNumber && isActive(item) && item !== account);
+            if (!recipient) return notify('Select a different active recipient account.', true);
+            const date = new Date();
+            record(account, 'Transfer Out', -amount, date);
+            record(recipient, 'Transfer In', amount, date);
+            addActivity('Transfer', [account, recipient], amount, date);
+          } else {
+            const transaction = action === 'withdraw' ? 'Withdrawal' : 'Deposit';
+            record(account, transaction, action === 'withdraw' ? -amount : amount);
+            addActivity(transaction, [account], amount);
+          }
+        }
       }
+      form.hidden = true;
+      notify(actions[action] + ' completed with sample funds.');
+      saveState();
+    });
+  }
+
+  function closeAccount(account) {
+    const payout = account.balance;
+    if (!window.confirm('Close account ' + account.number + ' and pay out its ' + formatMoney(payout) + ' sample balance?')) {
+      return false;
     }
-    form.hidden = true;
-    notify(actions[selectedAction] + ' completed with sample funds.');
-    saveState();
-    render();
+    if (payout) record(account, 'Closing Payout', -payout);
+    account.closed = true;
+    addActivity('Account closed', [account], payout);
+    return true;
   }
 
   function setRow(values) {
@@ -156,36 +218,84 @@
     return row;
   }
 
+  function accountButton(label, css, account, action) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn btn-sm ' + css;
+    button.textContent = label;
+    button.setAttribute('aria-label', label + ' account ' + account.number);
+    button.addEventListener('click', action);
+    return button;
+  }
+
   function renderAccounts(accounts) {
     const rows = accounts.map(account => {
       const badge = document.createElement('span');
-      badge.className = 'badge ' + (account.frozen ? 'bg-warning text-dark' : 'bg-success');
-      badge.textContent = account.frozen ? 'Frozen' : 'Active';
+      badge.className = 'badge ' + (account.closed ? 'bg-secondary' : account.frozen ? 'bg-warning text-dark' : 'bg-success');
+      badge.textContent = account.closed ? 'Closed' : account.frozen ? 'Frozen' : 'Active';
       const row = setRow([account.number, account.owner, account.type, formatMoney(account.balance), badge]);
-      if (role === 'admin') {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'btn btn-sm ' + (account.frozen ? 'btn-outline-success' : 'btn-outline-warning');
-        button.textContent = account.frozen ? 'Unfreeze' : 'Freeze';
-        button.setAttribute('aria-label', button.textContent + ' account ' + account.number);
-        button.addEventListener('click', () => {
-          account.frozen = !account.frozen;
-          saveState();
-          render();
-          byId('simulation-accounts').querySelectorAll('button')[accounts.indexOf(account)]?.focus();
-          notify('Account ' + account.number + (account.frozen ? ' frozen.' : ' unfrozen.'));
-        });
-        row.insertCell().append(button);
+      const controls = document.createElement('div');
+      controls.className = 'd-flex flex-wrap gap-2';
+      controls.append(accountButton('View activity for', 'btn-outline-primary', account, () => {
+        accountFilter.value = account.number;
+        renderActivity();
+        renderHistory();
+        accountFilter.focus();
+      }));
+      if (role === 'admin' && !account.closed) {
+        controls.append(accountButton(account.frozen ? 'Unfreeze' : 'Freeze', 'btn-outline-warning', account, () => {
+          updateState(() => {
+            const current = state.accounts.find(item => item.number === account.number);
+            if (!current || current.closed || current.frozen !== account.frozen) return;
+            current.frozen = !current.frozen;
+            const action = current.frozen ? 'Account frozen' : 'Account unfrozen';
+            addActivity(action, [current]);
+            saveState();
+            notify(action + ' (' + current.number + ').');
+          });
+        }));
+        if (isActive(account)) {
+          controls.append(accountButton('Close', 'btn-outline-secondary', account, () => {
+            updateState(() => {
+              const current = state.accounts.find(item => item.number === account.number && isActive(item));
+              if (!current || !closeAccount(current)) return;
+              saveState();
+              notify('Account closed (' + current.number + ').');
+            });
+          }));
+        }
       }
+      row.insertCell().append(controls);
       return row;
     });
     byId('simulation-accounts').replaceChildren(...rows);
+  }
+
+  function renderActivity() {
+    const owned = new Set(customerAccounts().map(account => account.number));
+    const rows = state.activity.filter(event =>
+      (role === 'admin' || event.accounts.some(number => owned.has(number))) &&
+      (!accountFilter.value || event.accounts.includes(accountFilter.value))
+    ).reverse().map(event => setRow([
+      dateFormat.format(new Date(event.date)),
+      event.actor === 'admin' ? 'Admin' : 'Customer',
+      event.action,
+      event.accounts.join(event.action === 'Transfer' ? ' → ' : ', '),
+      event.amount === null ? '—' : formatMoney(event.amount)
+    ]));
+    if (!rows.length) {
+      const empty = setRow(['No matching account activity.']);
+      empty.cells[0].colSpan = 5;
+      rows.push(empty);
+    }
+    byId('simulation-activity').replaceChildren(...rows);
   }
 
   function visibleTransactions() {
     const numbers = new Set(customerAccounts().map(account => account.number));
     return state.transactions.filter(transaction =>
       (role === 'admin' || numbers.has(transaction.account)) &&
+      (!accountFilter.value || transaction.account === accountFilter.value) &&
       (!filter.value || transaction.type.startsWith(filter.value))
     ).reverse();
   }
@@ -224,16 +334,19 @@
 
   function renderStats(accounts) {
     const frozen = accounts.filter(account => account.frozen).length;
+    const closed = accounts.filter(account => account.closed).length;
     const deposits = state.transactions.filter(item => item.type.endsWith('Deposit'));
     const stats = role === 'admin' ? [
       ['Customers', new Set(accounts.map(account => account.owner)).size],
       ['Total Deposits', formatMoney(deposits.reduce((sum, item) => sum + item.amount, 0))],
       ['Total Accounts', accounts.length],
-      ['Frozen Accounts', frozen]
+      ['Frozen Accounts', frozen],
+      ['Closed Accounts', closed]
     ] : [
       ['Total Balance', formatMoney(accounts.reduce((sum, account) => sum + account.balance, 0))],
-      ['Active Accounts', accounts.length - frozen],
-      ['Frozen Accounts', frozen]
+      ['Active Accounts', accounts.length - frozen - closed],
+      ['Frozen Accounts', frozen],
+      ['Closed Accounts', closed]
     ];
     byId('simulation-stats').replaceChildren(...stats.map(([label, value]) => {
       const column = document.createElement('div');
@@ -268,6 +381,7 @@
       return [deposits, withdrawals];
     });
     const frozen = state.accounts.filter(account => account.frozen).length;
+    const closed = state.accounts.filter(account => account.closed).length;
     if (!charts) {
       const options = { responsive: true, maintainAspectRatio: false };
       charts = {
@@ -278,8 +392,8 @@
           ] }
         }),
         status: new Chart(byId('simulation-status'), {
-          type: 'doughnut', options, data: { labels: ['Active', 'Frozen'], datasets: [
-            { backgroundColor: ['#2563eb', '#f59e0b'], data: [] }
+          type: 'doughnut', options, data: { labels: ['Active', 'Frozen', 'Closed'], datasets: [
+            { backgroundColor: ['#2563eb', '#f59e0b', '#64748b'], data: [] }
           ] }
         })
       };
@@ -287,7 +401,7 @@
     charts.volume.data.labels = labels;
     charts.volume.data.datasets[0].data = totals.map(pair => pair[0]);
     charts.volume.data.datasets[1].data = totals.map(pair => pair[1]);
-    charts.status.data.datasets[0].data = [state.accounts.length - frozen, frozen];
+    charts.status.data.datasets[0].data = [state.accounts.length - frozen - closed, frozen, closed];
     charts.volume.update();
     charts.status.update();
   }
@@ -300,7 +414,6 @@
     document.title = title + ' – BankMS';
     byId('simulation-role').textContent = role.toUpperCase();
     byId('customer-actions').hidden = admin;
-    byId('simulation-controls-heading').hidden = !admin;
     byId('simulation-charts').hidden = !admin || typeof Chart === 'undefined';
     document.querySelectorAll('[data-role-link]').forEach(link => {
       const active = link.dataset.roleLink === role;
@@ -309,7 +422,12 @@
       else link.removeAttribute('aria-current');
     });
     renderStats(accounts);
+    const selectedAccount = accountFilter.value;
+    optionList(accountFilter, accounts);
+    accountFilter.prepend(new Option('All accounts', ''));
+    accountFilter.value = accounts.some(account => account.number === selectedAccount) ? selectedAccount : '';
     renderAccounts(accounts);
+    renderActivity();
     renderHistory();
     if (admin) renderCharts();
   }
@@ -320,6 +438,7 @@
     form.hidden = true;
     byId('simulation-message').hidden = true;
     filter.value = '';
+    accountFilter.value = '';
     render();
   }
 
@@ -341,15 +460,21 @@
   form.addEventListener('submit', completeAction);
   byId('simulation-cancel').addEventListener('click', () => { form.hidden = true; });
   filter.addEventListener('change', renderHistory);
+  accountFilter.addEventListener('change', () => {
+    renderActivity();
+    renderHistory();
+  });
   byId('simulation-export').addEventListener('click', exportHistory);
   byId('simulation-reset').addEventListener('click', () => {
     if (!window.confirm('Reset all sample accounts and transactions?')) return;
-    resetState();
-    form.hidden = true;
-    filter.value = '';
-    saveState();
-    render();
-    notify('Sample data reset.');
+    updateState(() => {
+      resetState();
+      form.hidden = true;
+      filter.value = '';
+      accountFilter.value = '';
+      saveState();
+      notify('Sample data reset.');
+    });
   });
   switchRole();
 })();
