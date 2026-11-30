@@ -1,6 +1,6 @@
 # SecureBank
 
-SecureBank is a **production‑grade** banking web application built with **Python 3.11**, **Flask**, and a clean layered architecture.
+SecureBank is a Flask banking demo with separate customer and administrator dashboards. The web app can run on your computer and connect to a hosted database.
 
 ## Architecture Overview
 
@@ -57,72 +57,39 @@ erDiagram
     }
 ```
 
-## Quick Start (Development)
+## Run locally with hosted PostgreSQL
+
+Use Python 3.11 or newer and a hosted PostgreSQL database. The database user
+needs permission to create tables for first-time setup.
+
+From the project directory, create a virtual environment and install the dependencies.
 
 ```bash
-# Clone the repo and cd into it
-git clone <repo-url>
-cd securebank
-
-# Create a virtual environment (optional but recommended)
-python -m venv .venv
-source .venv/bin/activate   # on Windows: .venv\Scripts\activate
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Set up environment variables (copy from .env.example)
-copy .env.example .env   # Windows
-
-# Initialise the database
-flask db upgrade
-
-# Seed demo data
-python seed.py
-
-# Run the application
-flask run
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+cp .env.example .env
+python -c 'import secrets; print(secrets.token_hex(32))'
 ```
 
-The app will be available at `http://127.0.0.1:5000/`.
+On Windows PowerShell, use `py -m venv .venv`,
+`.venv\Scripts\Activate.ps1`, and `Copy-Item .env.example .env`.
 
-## Default Credentials (Demo)
-
-| Role   | Email               | Password |
-|--------|---------------------|----------|
-| Admin  | admin@example.com   | Admin123! |
-| Customer 1 | alice@example.com | Customer123! |
-| Customer 2 | bob@example.com   | Customer123! |
-| Customer 3 | carol@example.com | Customer123! |
-
-## Available Scripts
-
-- `flask run` – start development server.
-- `flask db migrate && flask db upgrade` – create/apply migrations.
-- `pytest` – run all tests.
-- `docker compose up --build` – run the app with PostgreSQL in Docker.
-
-## Testing
+Set `DATABASE_URL` in `.env` to your provider's PostgreSQL connection URI.
+Keep the provider's SSL options and use a direct connection URI when the provider
+offers one. Set `SECRET_KEY` to the generated value. Keep `.env` private.
 
 ```bash
-pytest --cov=securebank
+python -m flask --app wsgi init-db
+python -m flask --app wsgi create-admin
+python -m flask --app wsgi run
 ```
 
-Coverage of the service layer should be **≥ 80 %**.
+Open [http://127.0.0.1:5000/](http://127.0.0.1:5000/). Sign in with the
+administrator you created or use the registration page to create a customer.
+On subsequent runs, start Flask with the last command. Data stays in the hosted
+database.
 
-## Security Features
-
-- CSRF protection on all state‑changing forms.
-- Secure, HttpOnly, SameSite cookies.
-- Content Security Policy, X‑Frame‑Options, X‑Content‑Type‑Options.
-- Rate limiting on login and transaction endpoints.
-- All secrets loaded from environment variables.
-- Money stored as `Decimal`/`Numeric(14,2)` – never as float.
-
-## Future Enhancements
-
-- Replace SQLite with PostgreSQL in production.
-- Add email verification and password reset workflows.
-- Integrate external payment gateways.
-- Implement a RESTful API alongside the web UI.
-- Expand audit logging with tamper‑evidence (append‑only log storage).
+For sample accounts and transactions, run `python seed.py` against a separate,
+empty hosted demo database in place of `create-admin`. The script prints the
+generated credentials and refuses to seed an existing dataset.
