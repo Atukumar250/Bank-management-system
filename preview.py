@@ -5,9 +5,6 @@ from types import SimpleNamespace
 
 from flask import Flask, redirect, render_template, url_for
 
-from app.models import AccountStatusEnum, AccountTypeEnum, RoleEnum
-from app.models import TransactionStatusEnum, TransactionTypeEnum
-
 app = Flask(__name__, template_folder="app/templates", static_folder="app/static")
 
 
@@ -25,16 +22,16 @@ def sample_dashboard():
     transactions = []
     for day, deposit, withdrawal in zip(days, deposits, withdrawals):
         for kind, amount, change in (
-            (TransactionTypeEnum.DEPOSIT, deposit, deposit),
-            (TransactionTypeEnum.WITHDRAWAL, withdrawal, -withdrawal),
+            ("DEPOSIT", deposit, deposit),
+            ("WITHDRAWAL", withdrawal, -withdrawal),
         ):
             if amount:
                 balance += change
                 transactions.append(SimpleNamespace(
-                    type=kind,
+                    type=SimpleNamespace(value=kind),
                     amount=Decimal(amount),
                     balance_after=balance,
-                    status=TransactionStatusEnum.SUCCESS,
+                    status=SimpleNamespace(value="SUCCESS"),
                     created_at=datetime.combine(day, time(10 if change > 0 else 14)),
                     reference_id=f"DEMO-{len(transactions) + 1:04}",
                 ))
@@ -52,13 +49,13 @@ def customer_dashboard():
     user = SimpleNamespace(
         is_authenticated=True,
         is_admin=False,
-        role=RoleEnum.CUSTOMER,
+        role=SimpleNamespace(value="CUSTOMER"),
         created_at=date.today() - timedelta(days=180),
     )
     account = SimpleNamespace(
         account_number="000000000001",
-        type=AccountTypeEnum.SAVINGS,
-        status=AccountStatusEnum.ACTIVE,
+        type=SimpleNamespace(value="SAVINGS"),
+        status=SimpleNamespace(value="ACTIVE"),
         balance=balance,
     )
     return render_template(
@@ -73,7 +70,7 @@ def customer_dashboard():
 @app.get("/admin/dashboard")
 def admin_dashboard():
     days, deposits, withdrawals, transactions, _ = sample_dashboard()
-    user = SimpleNamespace(is_authenticated=True, is_admin=True, role=RoleEnum.ADMIN)
+    user = SimpleNamespace(is_authenticated=True, is_admin=True, role=SimpleNamespace(value="ADMIN"))
     return render_template(
         "admin/dashboard.html",
         current_user=user,

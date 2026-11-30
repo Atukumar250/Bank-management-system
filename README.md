@@ -60,11 +60,11 @@ erDiagram
 ## Preview the dashboards without a database
 
 From the project directory in Windows PowerShell, run these commands. If you
-already installed the dependencies in `.venv`, run only the last command.
+already installed Flask in `.venv`, run only the last command.
 
 ```powershell
 py -3 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install "Flask>=2.3,<3.0"
 .\.venv\Scripts\python.exe -m flask --app preview run
 ```
 
