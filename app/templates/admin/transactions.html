@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}All Transactions{% endblock %}
+{% block page_title %}All Transactions{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 small">
+      <thead><tr><th>Date</th><th>Reference</th><th>Account</th><th>Type</th><th>Amount</th><th>Balance After</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for t in txns.items %}
+        <tr>
+          <td class="text-muted">{{ t.created_at.strftime('%d %b %Y %H:%M') }}</td>
+          <td class="font-monospace text-muted" style="font-size:.73rem">{{ t.reference_id[:14] }}…</td>
+          <td class="font-monospace">{{ t.account.account_number }}</td>
+          <td>
+            {% if t.type.value == 'DEPOSIT' %}<span class="badge badge-deposit">Deposit</span>
+            {% elif t.type.value == 'WITHDRAWAL' %}<span class="badge badge-withdrawal">Withdrawal</span>
+            {% elif t.type.value == 'TRANSFER_IN' %}<span class="badge badge-transfer-in">Transfer In</span>
+            {% else %}<span class="badge badge-transfer-out">Transfer Out</span>{% endif %}
+          </td>
+          <td class="fw-semibold">₹{{ "{:,.2f}".format(t.amount) }}</td>
+          <td>₹{{ "{:,.2f}".format(t.balance_after) }}</td>
+          <td><span class="badge {% if t.status.value == 'SUCCESS' %}bg-success{% else %}bg-danger{% endif %}">{{ t.status.value }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center text-muted py-4">No transactions.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if txns.pages > 1 %}
+  <div class="card-footer bg-white">
+    <nav><ul class="pagination pagination-sm mb-0 justify-content-center">
+      {% if txns.has_prev %}<li class="page-item"><a class="page-link" href="?page={{ txns.prev_num }}">«</a></li>{% endif %}
+      {% for p in txns.iter_pages() %}{% if p %}<li class="page-item {% if p == txns.page %}active{% endif %}"><a class="page-link" href="?page={{ p }}">{{ p }}</a></li>{% endif %}{% endfor %}
+      {% if txns.has_next %}<li class="page-item"><a class="page-link" href="?page={{ txns.next_num }}">»</a></li>{% endif %}
+    </ul></nav>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

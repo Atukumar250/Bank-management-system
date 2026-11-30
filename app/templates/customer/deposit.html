@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Deposit{% endblock %}
+{% block page_title %}Deposit Funds{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card p-4 shadow-sm">
+      <h5 class="fw-bold mb-4"><i class="bi bi-arrow-down-circle me-1 text-success"></i>Deposit Money</h5>
+      {% if error %}<div class="alert alert-danger small">{{ error }}</div>{% endif %}
+      <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Select Account</label>
+          <select name="account_id" class="form-select" required>
+            <option value="">-- Choose Account --</option>
+            {% for acc in accounts %}
+            <option value="{{ acc.id }}">{{ acc.account_number }} ({{ acc.type.value }}) – ₹{{ "{:,.2f}".format(acc.balance) }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-4">
+          <label class="form-label fw-semibold">Amount (₹)</label>
+          <input type="number" name="amount" class="form-control" min="1" step="0.01" placeholder="e.g. 5000" required/>
+        </div>
+        <button type="submit" class="btn btn-success w-100 fw-semibold"><i class="bi bi-check-circle me-1"></i>Deposit</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

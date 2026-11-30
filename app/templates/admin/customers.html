@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Customers{% endblock %}
+{% block page_title %}Customer Management{% endblock %}
+{% block content %}
+<form class="d-flex mb-3 gap-2" method="GET">
+  <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search by name or email…"/>
+  <button type="submit" class="btn btn-primary">Search</button>
+  {% if q %}<a href="{{ url_for('admin.customers') }}" class="btn btn-secondary">Clear</a>{% endif %}
+</form>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 small">
+      <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Accounts</th><th>Joined</th><th></th></tr></thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td class="fw-semibold">{{ u.full_name }}</td>
+          <td>{{ u.email }}</td>
+          <td>{{ u.phone }}</td>
+          <td><span class="badge bg-primary">{{ u.accounts.count() }}</span></td>
+          <td class="text-muted">{{ u.created_at.strftime('%d %b %Y') }}</td>
+          <td><a href="{{ url_for('admin.customer_detail', user_id=u.id) }}" class="btn btn-sm btn-outline-primary">View</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-4">No customers found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

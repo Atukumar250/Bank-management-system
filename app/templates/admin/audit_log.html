@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Audit Log{% endblock %}
+{% block page_title %}Audit Log{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 small">
+      <thead><tr><th>Timestamp</th><th>User</th><th>Action</th><th>IP Address</th><th>Payload</th></tr></thead>
+      <tbody>
+        {% for log in logs.items %}
+        <tr>
+          <td class="text-muted">{{ log.timestamp.strftime('%d %b %Y %H:%M:%S') }}</td>
+          <td>{{ log.user.email if log.user else '—' }}</td>
+          <td><span class="badge bg-secondary">{{ log.action }}</span></td>
+          <td class="font-monospace">{{ log.ip_address or '—' }}</td>
+          <td class="text-muted" style="max-width:200px;overflow:hidden;text-overflow:ellipsis">{{ log.payload or '' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center text-muted py-4">No audit entries.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if logs.pages > 1 %}
+  <div class="card-footer bg-white">
+    <nav><ul class="pagination pagination-sm mb-0 justify-content-center">
+      {% if logs.has_prev %}<li class="page-item"><a class="page-link" href="?page={{ logs.prev_num }}">«</a></li>{% endif %}
+      {% for p in logs.iter_pages() %}{% if p %}<li class="page-item {% if p == logs.page %}active{% endif %}"><a class="page-link" href="?page={{ p }}">{{ p }}</a></li>{% endif %}{% endfor %}
+      {% if logs.has_next %}<li class="page-item"><a class="page-link" href="?page={{ logs.next_num }}">»</a></li>{% endif %}
+    </ul></nav>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

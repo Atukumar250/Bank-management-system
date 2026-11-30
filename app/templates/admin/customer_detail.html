@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}{{ user.full_name }}{% endblock %}
+{% block page_title %}Customer: {{ user.full_name }}{% endblock %}
+{% block content %}
+<div class="card mb-4 p-4 shadow-sm">
+  <div class="row">
+    <div class="col-md-6">
+      <p><strong>Email:</strong> {{ user.email }}</p>
+      <p><strong>Phone:</strong> {{ user.phone }}</p>
+      <p><strong>Joined:</strong> {{ user.created_at.strftime('%d %B %Y') }}</p>
+      <p><strong>Last Login:</strong> {{ user.last_login_at.strftime('%d %b %Y %H:%M') if user.last_login_at else 'Never' }}</p>
+    </div>
+    <div class="col-md-6">
+      <p><strong>Role:</strong> <span class="badge bg-primary">{{ user.role.value }}</span></p>
+      <p><strong>Active:</strong> <span class="badge {% if user.is_active %}bg-success{% else %}bg-danger{% endif %}">{{ 'Yes' if user.is_active else 'No' }}</span></p>
+      <p><strong>Failed Logins:</strong> {{ user.failed_login_attempts }}</p>
+    </div>
+  </div>
+</div>
+
+<h6 class="fw-bold mb-3">Accounts</h6>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 small">
+      <thead><tr><th>Account Number</th><th>Type</th><th>Balance</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for acc in accounts %}
+        <tr>
+          <td class="font-monospace fw-semibold">{{ acc.account_number }}</td>
+          <td>{{ acc.type.value }}</td>
+          <td>₹{{ "{:,.2f}".format(acc.balance) }}</td>
+          <td><span class="badge {% if acc.status.value == 'ACTIVE' %}bg-success{% elif acc.status.value == 'FROZEN' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ acc.status.value }}</span></td>
+          <td class="d-flex gap-1">
+            {% if acc.status.value == 'ACTIVE' %}
+            <form method="POST" action="{{ url_for('admin.freeze_account', account_id=acc.id) }}" data-confirm="Freeze account {{ acc.account_number }}?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+              <button class="btn btn-sm btn-warning">Freeze</button>
+            </form>
+            {% elif acc.status.value == 'FROZEN' %}
+            <form method="POST" action="{{ url_for('admin.unfreeze_account', account_id=acc.id) }}" data-confirm="Unfreeze account {{ acc.account_number }}?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+              <button class="btn btn-sm btn-success">Unfreeze</button>
+            </form>
+            {% endif %}
+            {% if acc.status.value != 'CLOSED' %}
+            <form method="POST" action="{{ url_for('admin.close_account', account_id=acc.id) }}" data-confirm="Close account {{ acc.account_number }}? Balance must be zero.">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+              <button class="btn btn-sm btn-danger">Close</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center text-muted py-3">No accounts.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

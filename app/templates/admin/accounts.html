@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}All Accounts{% endblock %}
+{% block page_title %}All Accounts{% endblock %}
+{% block content %}
+<form class="d-flex mb-3 gap-2" method="GET">
+  <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search by account number or email…"/>
+  <button type="submit" class="btn btn-primary">Search</button>
+  {% if q %}<a href="{{ url_for('admin.accounts') }}" class="btn btn-secondary">Clear</a>{% endif %}
+</form>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 small">
+      <thead><tr><th>Account Number</th><th>Customer</th><th>Type</th><th>Balance</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for acc in accounts.items %}
+        <tr>
+          <td class="font-monospace fw-semibold">{{ acc.account_number }}</td>
+          <td>{{ acc.user.email }}</td>
+          <td>{{ acc.type.value }}</td>
+          <td>₹{{ "{:,.2f}".format(acc.balance) }}</td>
+          <td><span class="badge {% if acc.status.value == 'ACTIVE' %}bg-success{% elif acc.status.value == 'FROZEN' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ acc.status.value }}</span></td>
+          <td class="d-flex gap-1">
+            {% if acc.status.value == 'ACTIVE' %}
+            <form method="POST" action="{{ url_for('admin.freeze_account', account_id=acc.id) }}" data-confirm="Freeze this account?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+              <button class="btn btn-sm btn-warning">Freeze</button>
+            </form>
+            {% elif acc.status.value == 'FROZEN' %}
+            <form method="POST" action="{{ url_for('admin.unfreeze_account', account_id=acc.id) }}" data-confirm="Unfreeze this account?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+              <button class="btn btn-sm btn-success">Unfreeze</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-4">No accounts found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if accounts.pages > 1 %}
+  <div class="card-footer bg-white">
+    <nav><ul class="pagination pagination-sm mb-0 justify-content-center">
+      {% if accounts.has_prev %}<li class="page-item"><a class="page-link" href="?page={{ accounts.prev_num }}&q={{ q }}">«</a></li>{% endif %}
+      {% for p in accounts.iter_pages() %}{% if p %}<li class="page-item {% if p == accounts.page %}active{% endif %}"><a class="page-link" href="?page={{ p }}&q={{ q }}">{{ p }}</a></li>{% endif %}{% endfor %}
+      {% if accounts.has_next %}<li class="page-item"><a class="page-link" href="?page={{ accounts.next_num }}&q={{ q }}">»</a></li>{% endif %}
+    </ul></nav>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

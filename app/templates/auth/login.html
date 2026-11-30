@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Login – BankMS{% endblock %}
+
+{% block public_content %}
+<div class="auth-wrapper">
+  <div class="card auth-card p-4">
+    <div class="text-center mb-4">
+      <div class="auth-logo text-primary"><i class="bi bi-bank2"></i></div>
+      <h4 class="fw-bold mt-2" style="color:#0d2b6e">Bank Management System</h4>
+      <p class="text-muted small">Sign in to your account</p>
+    </div>
+
+    {% if error %}
+    <div class="alert alert-danger py-2 small"><i class="bi bi-exclamation-triangle me-1"></i>{{ error }}</div>
+    {% endif %}
+
+    <form method="POST" action="{{ url_for('auth.login') }}" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Email address</label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+          <input type="email" name="email" class="form-control" placeholder="you@example.com" required autofocus/>
+        </div>
+      </div>
+      <div class="mb-4">
+        <label class="form-label fw-semibold">Password</label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-lock"></i></span>
+          <input type="password" name="password" class="form-control" placeholder="••••••••" required/>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+        <i class="bi bi-box-arrow-in-right me-1"></i>Sign In
+      </button>
+    </form>
+
+    <hr class="my-3"/>
+    <p class="text-center text-muted small mb-0">
+      Don't have an account? <a href="{{ url_for('auth.register') }}" class="text-primary fw-semibold">Register</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

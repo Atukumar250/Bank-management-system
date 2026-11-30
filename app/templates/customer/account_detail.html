@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Account {{ account.account_number }}{% endblock %}
+{% block page_title %}Account Details{% endblock %}
+{% block content %}
+<div class="card mb-4 p-4 shadow-sm">
+  <div class="row">
+    <div class="col-md-6">
+      <h5 class="fw-bold font-monospace">{{ account.account_number }}</h5>
+      <p class="text-muted mb-1">Type: <strong>{{ account.type.value }}</strong></p>
+      <p class="text-muted mb-1">Status: <span class="badge {% if account.status.value == 'ACTIVE' %}bg-success{% elif account.status.value == 'FROZEN' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ account.status.value }}</span></p>
+      <p class="text-muted mb-0">Opened: {{ account.created_at.strftime('%d %B %Y') }}</p>
+    </div>
+    <div class="col-md-6 text-md-end">
+      <div class="text-muted small">Current Balance</div>
+      <div class="fw-bold fs-2 text-primary">₹{{ "{:,.2f}".format(account.balance) }}</div>
+      <div class="text-muted small">Min. balance: ₹{{ "{:,.2f}".format(account.minimum_balance()) }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header bg-white fw-semibold">Transaction History</div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 small">
+      <thead><tr><th>Date</th><th>Ref</th><th>Type</th><th>Amount</th><th>Balance After</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for t in txns.items %}
+        <tr>
+          <td class="text-muted">{{ t.created_at.strftime('%d %b %Y %H:%M') }}</td>
+          <td class="font-monospace text-muted" style="font-size:.75rem">{{ t.reference_id[:12] }}…</td>
+          <td>
+            {% if t.type.value == 'DEPOSIT' %}<span class="badge badge-deposit">Deposit</span>
+            {% elif t.type.value == 'WITHDRAWAL' %}<span class="badge badge-withdrawal">Withdrawal</span>
+            {% elif t.type.value == 'TRANSFER_IN' %}<span class="badge badge-transfer-in">Transfer In</span>
+            {% else %}<span class="badge badge-transfer-out">Transfer Out</span>{% endif %}
+          </td>
+          <td class="fw-semibold {% if t.type.value in ['DEPOSIT','TRANSFER_IN'] %}text-success{% else %}text-danger{% endif %}">
+            {% if t.type.value in ['DEPOSIT','TRANSFER_IN'] %}+{% else %}-{% endif %}₹{{ "{:,.2f}".format(t.amount) }}
+          </td>
+          <td>₹{{ "{:,.2f}".format(t.balance_after) }}</td>
+          <td><span class="badge {% if t.status.value == 'SUCCESS' %}bg-success{% else %}bg-danger{% endif %}">{{ t.status.value }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-4">No transactions yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if txns.pages > 1 %}
+  <div class="card-footer bg-white">
+    <nav><ul class="pagination pagination-sm mb-0 justify-content-center">
+      {% if txns.has_prev %}<li class="page-item"><a class="page-link" href="?page={{ txns.prev_num }}">«</a></li>{% endif %}
+      {% for p in txns.iter_pages() %}
+        {% if p %}<li class="page-item {% if p == txns.page %}active{% endif %}"><a class="page-link" href="?page={{ p }}">{{ p }}</a></li>{% endif %}
+      {% endfor %}
+      {% if txns.has_next %}<li class="page-item"><a class="page-link" href="?page={{ txns.next_num }}">»</a></li>{% endif %}
+    </ul></nav>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
