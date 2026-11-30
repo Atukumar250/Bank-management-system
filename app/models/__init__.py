@@ -93,7 +93,12 @@ class Account(db.Model):
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
     user = relationship("User", back_populates="accounts")
-    transactions = relationship("Transaction", back_populates="account", lazy="dynamic")
+    transactions = relationship(
+        "Transaction",
+        foreign_keys="Transaction.account_id",
+        back_populates="account",
+        lazy="dynamic",
+    )
 
     def minimum_balance(self) -> Decimal:
         return (

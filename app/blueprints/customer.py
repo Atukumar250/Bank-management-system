@@ -30,7 +30,7 @@ def dashboard():
     total_balance = sum(Decimal(str(a.balance)) for a in accounts if str(a.status.value) == "ACTIVE")
     recent_txns = (
         Transaction.query
-        .join(Account)
+        .join(Transaction.account)
         .filter(Account.user_id == current_user.id)
         .order_by(Transaction.created_at.desc())
         .limit(10)
@@ -157,7 +157,7 @@ def transactions():
     page = request.args.get("page", 1, type=int)
     txns = (
         Transaction.query
-        .join(Account)
+        .join(Transaction.account)
         .filter(Account.user_id == current_user.id)
         .order_by(Transaction.created_at.desc())
         .paginate(page=page, per_page=20, error_out=False)
@@ -171,7 +171,7 @@ def export_transactions():
     _customer_only()
     rows = (
         Transaction.query
-        .join(Account)
+        .join(Transaction.account)
         .filter(Account.user_id == current_user.id)
         .order_by(Transaction.created_at.desc())
         .all()
