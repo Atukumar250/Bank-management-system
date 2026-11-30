@@ -13,13 +13,22 @@
   const amountInput = byId('simulation-amount');
   const filter = byId('simulation-filter');
   const accountFilter = byId('simulation-account-filter');
+  const customerSelect = byId('simulation-customer');
+  const ownerSelect = byId('simulation-owner');
+  const ownerName = byId('simulation-owner-name');
+  const renameForm = byId('simulation-rename');
+  const renameName = byId('simulation-rename-name');
+  let customerId;
+  let renameId;
   let role;
   let selectedAction;
   let charts;
   let state;
 
   function record(account, type, amount, date = new Date()) {
-    account.balance += amount;
+    const balance = account.balance + amount;
+    if (!Number.isSafeInteger(balance) || balance < 0) throw new Error('Balance is outside the supported range.');
+    account.balance = balance;
     state.transactions.push({
       account: account.number, type, amount, balance: account.balance, date: date.toISOString()
     });
@@ -28,7 +37,7 @@
   function addActivity(action, accounts, amount = null, date = new Date(), actor = role) {
     state.activity.push({
       action, accounts: accounts.map(account => account.number),
-      amount, actor, date: date.toISOString()
+      amount, actor, customerId: actor === 'customer' ? customerId : null, date: date.toISOString()
     });
   }
 
@@ -38,11 +47,32 @@
 
   function updateState(action) {
     const apply = () => {
-      state = loadState() || state;
-      action();
+      let previous = state;
+      const previousCustomer = customerId;
+      try {
+        previous = loadState() || previous;
+        state = JSON.parse(JSON.stringify(previous));
+        const message = action();
+        if (message) {
+          localStorage.setItem(storageKey, JSON.stringify(state));
+          byId('simulation-storage').hidden = true;
+          notify(message);
+        } else {
+          state = previous;
+          customerId = previousCustomer;
+        }
+      } catch (error) {
+        state = previous;
+        customerId = previousCustomer;
+        notify(error.message || 'Changes could not be saved.', true);
+      }
       render();
     };
-    if (navigator.locks) return navigator.locks.request(storageKey, apply);
+    if (navigator.locks) {
+      return navigator.locks.request(storageKey, apply).catch(() => {
+        notify('Could not get exclusive access. Try again.', true);
+      });
+    }
     apply();
   }
 
@@ -56,12 +86,17 @@
   function resetState() {
     state = {
       nextNumber: 4,
+      nextCustomerId: 3,
+      customers: [
+        { id: 1, name: 'Asha Patel' },
+        { id: 2, name: 'Ravi Sharma' }
+      ],
       transactions: [],
       activity: [],
       accounts: [
-        { number: '000000000001', owner: 'Asha Patel', type: 'SAVINGS', balance: 0, frozen: false },
-        { number: '000000000002', owner: 'Asha Patel', type: 'CURRENT', balance: 0, frozen: false },
-        { number: '000000000003', owner: 'Ravi Sharma', type: 'SAVINGS', balance: 0, frozen: false }
+        { number: '000000000001', customerId: 1, type: 'SAVINGS', balance: 0, frozen: false },
+        { number: '000000000002', customerId: 1, type: 'CURRENT', balance: 0, frozen: false },
+        { number: '000000000003', customerId: 2, type: 'SAVINGS', balance: 0, frozen: false }
       ]
     };
     const [savings, current, recipient] = state.accounts;
@@ -85,26 +120,32 @@
   }
 
   function loadState() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(storageKey));
-      if (saved && Array.isArray(saved.accounts) && Array.isArray(saved.transactions) &&
-          Number.isSafeInteger(saved.nextNumber)) {
-        if (!Array.isArray(saved.activity)) saved.activity = activityFromTransactions(saved.transactions);
-        return saved;
+    const snapshot = localStorage.getItem(storageKey);
+    if (snapshot === null) return null;
+    const saved = JSON.parse(snapshot);
+    if (!saved || !Array.isArray(saved.accounts) || !Array.isArray(saved.transactions) ||
+        !Number.isSafeInteger(saved.nextNumber)) {
+      throw new Error('Saved data could not be read. Changes were not saved.');
+    }
+    if (!Array.isArray(saved.customers)) {
+      saved.customers = [];
+      const legacyOwners = new Map();
+      for (const account of saved.accounts) {
+        if (!legacyOwners.has(account.owner)) {
+          const customer = { id: saved.customers.length + 1, name: account.owner };
+          saved.customers.push(customer);
+          legacyOwners.set(account.owner, customer.id);
+        }
+        account.customerId = legacyOwners.get(account.owner);
+        delete account.owner;
       }
-    } catch {
-      // A clean simulation is available even with browser storage disabled.
+      saved.nextCustomerId = saved.customers.length + 1;
     }
-    return null;
-  }
-
-  function saveState() {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(state));
-      byId('simulation-storage').hidden = true;
-    } catch {
-      byId('simulation-storage').hidden = false;
+    if (!Array.isArray(saved.activity)) saved.activity = activityFromTransactions(saved.transactions);
+    if (!Number.isSafeInteger(saved.nextCustomerId)) {
+      throw new Error('Saved customer records could not be read.');
     }
+    return saved;
   }
 
   function notify(message, error = false) {
@@ -115,13 +156,24 @@
   }
 
   function customerAccounts() {
-    return state.accounts.filter(account => account.owner === 'Asha Patel');
+    return state.accounts.filter(account => account.customerId === customerId);
+  }
+
+  function customerName(id) {
+    return state.customers.find(customer => customer.id === id)?.name || 'Unknown customer';
+  }
+
+  function updateOwnerInput() {
+    const visible = selectedAction === 'open' && ownerSelect.value === 'new';
+    byId('simulation-owner-name-row').hidden = !visible;
+    ownerName.disabled = !visible;
+    ownerName.required = visible;
   }
 
   function optionList(select, accounts) {
     const previous = select.value;
     select.replaceChildren(...accounts.map(account =>
-      new Option(account.number + ' · ' + account.owner + ' · ' + account.type, account.number)
+      new Option(account.number + ' · ' + customerName(account.customerId) + ' · ' + account.type, account.number)
     ));
     if (accounts.some(account => account.number === previous)) select.value = previous;
   }
@@ -142,6 +194,9 @@
     byId('simulation-target-row').hidden = action !== 'transfer';
     target.disabled = action !== 'transfer';
     target.required = action === 'transfer';
+    byId('simulation-owner-row').hidden = action !== 'open';
+    ownerSelect.disabled = action !== 'open';
+    updateOwnerInput();
     byId('simulation-type-row').hidden = action !== 'open';
     byId('simulation-type').disabled = action !== 'open';
     byId('simulation-amount-row').hidden = action === 'close';
@@ -155,20 +210,32 @@
     event.preventDefault();
     if (role !== 'customer') return;
     const action = selectedAction;
+    const selectedCustomer = customerId;
     const sourceNumber = source.value;
     const targetNumber = target.value;
     const type = byId('simulation-type').value;
+    const openingForNewCustomer = ownerSelect.value === 'new';
+    const name = ownerName.value.trim();
     const amount = Math.round(Number(amountInput.value) * 100);
 
     updateState(() => {
+      customerId = selectedCustomer;
       if (action !== 'close' &&
           (!Number.isSafeInteger(amount) || amount < 1 || amount > 100000000000)) {
         return notify('Enter an amount between ₹0.01 and ₹1,000,000,000.', true);
       }
       if (action === 'open') {
+        if (!Object.hasOwn(minimum, type)) return notify('Choose a supported account type.', true);
         if (amount < minimum[type]) return notify('Opening deposit must be at least ' + formatMoney(minimum[type]) + '.', true);
+        if (openingForNewCustomer) {
+          if (!name || name.length > 150) return notify('Enter a customer name of up to 150 characters.', true);
+          customerId = state.nextCustomerId++;
+          state.customers.push({ id: customerId, name });
+        } else if (!state.customers.some(customer => customer.id === customerId)) {
+          return notify('Select a customer or create a new one.', true);
+        }
         const number = String(state.nextNumber++).padStart(12, '0');
-        const account = { number, owner: 'Asha Patel', type, balance: 0, frozen: false };
+        const account = { number, customerId, type, balance: 0, frozen: false };
         state.accounts.push(account);
         record(account, 'Opening Deposit', amount);
         addActivity('Account opened', [account], amount);
@@ -196,14 +263,13 @@
         }
       }
       form.hidden = true;
-      notify(actions[action] + ' completed with sample funds.');
-      saveState();
+      return actions[action] + ' completed.';
     });
   }
 
   function closeAccount(account) {
     const payout = account.balance;
-    if (!window.confirm('Close account ' + account.number + ' and pay out its ' + formatMoney(payout) + ' sample balance?')) {
+    if (!window.confirm('Close account ' + account.number + ' and pay out its ' + formatMoney(payout) + ' balance?')) {
       return false;
     }
     if (payout) record(account, 'Closing Payout', -payout);
@@ -233,7 +299,7 @@
       const badge = document.createElement('span');
       badge.className = 'badge ' + (account.closed ? 'bg-secondary' : account.frozen ? 'bg-warning text-dark' : 'bg-success');
       badge.textContent = account.closed ? 'Closed' : account.frozen ? 'Frozen' : 'Active';
-      const row = setRow([account.number, account.owner, account.type, formatMoney(account.balance), badge]);
+      const row = setRow([account.number, customerName(account.customerId), account.type, formatMoney(account.balance), badge]);
       const controls = document.createElement('div');
       controls.className = 'd-flex flex-wrap gap-2';
       controls.append(accountButton('View activity for', 'btn-outline-primary', account, () => {
@@ -242,6 +308,14 @@
         renderHistory();
         accountFilter.focus();
       }));
+      if (role === 'admin') {
+        controls.append(accountButton('Edit customer', 'btn-outline-secondary', account, () => {
+          renameId = account.customerId;
+          renameName.value = customerName(renameId);
+          renameForm.hidden = false;
+          renameName.focus();
+        }));
+      }
       if (role === 'admin' && !account.closed) {
         controls.append(accountButton(account.frozen ? 'Unfreeze' : 'Freeze', 'btn-outline-warning', account, () => {
           updateState(() => {
@@ -250,8 +324,7 @@
             current.frozen = !current.frozen;
             const action = current.frozen ? 'Account frozen' : 'Account unfrozen';
             addActivity(action, [current]);
-            saveState();
-            notify(action + ' (' + current.number + ').');
+            return action + ' (' + current.number + ').';
           });
         }));
         if (isActive(account)) {
@@ -259,8 +332,7 @@
             updateState(() => {
               const current = state.accounts.find(item => item.number === account.number && isActive(item));
               if (!current || !closeAccount(current)) return;
-              saveState();
-              notify('Account closed (' + current.number + ').');
+              return 'Account closed (' + current.number + ').';
             });
           }));
         }
@@ -278,7 +350,7 @@
       (!accountFilter.value || event.accounts.includes(accountFilter.value))
     ).reverse().map(event => setRow([
       dateFormat.format(new Date(event.date)),
-      event.actor === 'admin' ? 'Admin' : 'Customer',
+      event.actor === 'admin' ? 'Admin' : event.customerId ? customerName(event.customerId) : 'Customer',
       event.action,
       event.accounts.join(event.action === 'Transfer' ? ' → ' : ', '),
       event.amount === null ? '—' : formatMoney(event.amount)
@@ -337,7 +409,7 @@
     const closed = accounts.filter(account => account.closed).length;
     const deposits = state.transactions.filter(item => item.type.endsWith('Deposit'));
     const stats = role === 'admin' ? [
-      ['Customers', new Set(accounts.map(account => account.owner)).size],
+      ['Customers', state.customers.length],
       ['Total Deposits', formatMoney(deposits.reduce((sum, item) => sum + item.amount, 0))],
       ['Total Accounts', accounts.length],
       ['Frozen Accounts', frozen],
@@ -408,6 +480,14 @@
 
   function render() {
     const admin = role === 'admin';
+    if (!state.customers.some(customer => customer.id === customerId)) {
+      customerId = state.customers[0]?.id;
+    }
+    customerSelect.replaceChildren(...state.customers.map(customer =>
+      new Option(customer.name + ' · #' + customer.id, String(customer.id))
+    ));
+    customerSelect.value = String(customerId);
+    byId('customer-profile').hidden = admin;
     const accounts = admin ? state.accounts : customerAccounts();
     const title = admin ? 'Admin Dashboard' : 'Customer Dashboard';
     byId('simulation-title').textContent = title;
@@ -436,26 +516,58 @@
     const requested = location.hash.slice(1);
     role = requested === 'customer' || requested === 'admin' ? requested : dashboard.dataset.role;
     form.hidden = true;
+    renameForm.hidden = true;
     byId('simulation-message').hidden = true;
     filter.value = '';
     accountFilter.value = '';
     render();
   }
 
-  state = loadState();
-  if (!state) resetState();
-  saveState();
+  resetState();
+  try {
+    state = loadState() || state;
+  } catch {
+    byId('simulation-storage').hidden = false;
+  }
   document.querySelectorAll('[data-action]').forEach(button => {
     button.addEventListener('click', () => showAction(button.dataset.action));
   });
   window.addEventListener('hashchange', switchRole);
   window.addEventListener('storage', event => {
     if (event.key !== storageKey) return;
-    state = loadState();
-    if (!state) resetState();
+    try {
+      const saved = loadState();
+      if (saved) state = saved;
+      else resetState();
+      form.hidden = true;
+      render();
+    } catch {
+      notify('Could not load the latest saved data.', true);
+    }
+  });
+  customerSelect.addEventListener('change', () => {
+    customerId = Number(customerSelect.value);
     form.hidden = true;
+    byId('simulation-message').hidden = true;
+    accountFilter.value = '';
     render();
   });
+  ownerSelect.addEventListener('change', updateOwnerInput);
+  renameForm.addEventListener('submit', event => {
+    event.preventDefault();
+    const id = renameId;
+    const name = renameName.value.trim();
+    updateState(() => {
+      if (!name || name.length > 150) return notify('Enter a customer name of up to 150 characters.', true);
+      const customer = state.customers.find(item => item.id === id);
+      if (!customer || customer.name === name) return;
+      customer.name = name;
+      addActivity('Customer name updated', state.accounts.filter(account => account.customerId === id));
+      renameForm.hidden = true;
+      return 'Customer name saved.';
+    });
+  });
+  byId('simulation-rename-cancel').addEventListener('click', () => { renameForm.hidden = true; });
   source.addEventListener('change', updateTargets);
   form.addEventListener('submit', completeAction);
   byId('simulation-cancel').addEventListener('click', () => { form.hidden = true; });
@@ -466,14 +578,13 @@
   });
   byId('simulation-export').addEventListener('click', exportHistory);
   byId('simulation-reset').addEventListener('click', () => {
-    if (!window.confirm('Reset all sample accounts and transactions?')) return;
+    if (!window.confirm('Replace all saved customers, accounts and transactions with the starting data?')) return;
     updateState(() => {
       resetState();
       form.hidden = true;
       filter.value = '';
       accountFilter.value = '';
-      saveState();
-      notify('Sample data reset.');
+      return 'Dashboard data reset.';
     });
   });
   switchRole();

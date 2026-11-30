@@ -4,11 +4,23 @@
 
 {% block content %}
 <div id="simulation" data-role="{{ preview_role }}">
-  <noscript><div class="alert alert-warning">Enable JavaScript to use the banking simulation.</div></noscript>
+  <noscript><div class="alert alert-warning">Enable JavaScript to use the dashboard.</div></noscript>
   <div id="simulation-storage" class="alert alert-warning" hidden>
-    Browser storage is unavailable. Changes last until you reload this page.
+    Browser storage is unavailable. Changes cannot be saved.
   </div>
   <div id="simulation-message" class="alert" role="status" aria-live="polite" hidden></div>
+  <div id="customer-profile" class="card p-3 mb-4" hidden>
+    <label class="form-label fw-semibold" for="simulation-customer">Customer profile</label>
+    <select class="form-select w-auto" id="simulation-customer"></select>
+  </div>
+  <form id="simulation-rename" class="card p-3 mb-4" hidden>
+    <label class="form-label fw-semibold" for="simulation-rename-name">Edit customer name</label>
+    <div class="d-flex gap-2">
+      <input class="form-control" id="simulation-rename-name" maxlength="150" required>
+      <button type="submit" class="btn btn-primary">Save</button>
+      <button type="button" class="btn btn-outline-secondary" id="simulation-rename-cancel">Cancel</button>
+    </div>
+  </form>
   <div id="simulation-stats" class="row g-3 mb-4"></div>
 
   <section id="customer-actions" class="card p-3 mb-4" aria-labelledby="action-heading" hidden>
@@ -30,6 +42,17 @@
         <div class="col-md" id="simulation-target-row" hidden>
           <label class="form-label" for="simulation-target">Recipient account</label>
           <select id="simulation-target" class="form-select"></select>
+        </div>
+        <div class="col-md" id="simulation-owner-row" hidden>
+          <label class="form-label" for="simulation-owner">Account holder</label>
+          <select class="form-select" id="simulation-owner">
+            <option value="existing">Selected customer</option>
+            <option value="new">New customer</option>
+          </select>
+        </div>
+        <div class="col-md" id="simulation-owner-name-row" hidden>
+          <label class="form-label" for="simulation-owner-name">New customer name</label>
+          <input class="form-control" id="simulation-owner-name" maxlength="150" autocomplete="off">
         </div>
         <div class="col-md" id="simulation-type-row" hidden>
           <label class="form-label" for="simulation-type">Account type</label>
@@ -116,7 +139,7 @@
       </table>
     </div>
   </section>
-  <button id="simulation-reset" type="button" class="btn btn-sm btn-outline-secondary mt-3">Reset Sample Data</button>
+  <button id="simulation-reset" type="button" class="btn btn-sm btn-outline-secondary mt-3">Reset Dashboard Data</button>
 </div>
 {% endblock %}
 

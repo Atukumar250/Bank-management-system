@@ -60,17 +60,19 @@ erDiagram
 ## Preview the dashboards without a database
 
 Open `dashboard-preview/index.html` in a browser to see the customer dashboard.
-Use **Admin Dashboard** to switch views. Keep the `dashboard-preview` folder
-together when copying it. The offline simulation opens without Python, a server, or internet access.
-Try deposits, withdrawals, transfers, and account opening or closure. Closure pays
-out the remaining sample balance and records it in the transaction history. Admins
-can freeze, unfreeze, and close accounts. The shared Activity feed shows customer
-and admin actions, and customers see activity for their own accounts.
+Use **Admin Dashboard** to switch views. Keep the folder together when copying
+it. In **Open Account**, choose the selected customer or enter a new customer name.
+Use **Customer profile** to switch between customers. Admins can edit a customer's
+name from any of their accounts. Account numbers, balances, and history stay linked
+to the same customer when their name changes.
 
-Use the same browser profile to share the simulation state across views. With the
-Flask preview, customer and admin tabs at the same localhost address update each
-other automatically. The offline copy switches views within one page. Browser
-storage saves changes when available. Both views can filter and export transactions.
+Both views share balances, transactions, and activity at the same browser address.
+Browser storage retains existing records across upgrades and reloads. Keep the
+same browser profile and address or offline file path to reuse them. Clearing
+site data removes these records. Each operation saves accounts and history together
+in a single browser storage entry. Browsers with Web Locks serialize changes across
+tabs. This storage is scoped to the browser and does not provide server-side
+authentication, cross-device sync, or database-grade durability.
 
 To run the same preview with Flask on Windows, use PowerShell from the project
 directory. If Flask is already installed in `.venv`, run only the last command.
@@ -82,8 +84,7 @@ py -3 -m venv .venv
 ```
 
 Open [http://127.0.0.1:5000/](http://127.0.0.1:5000/) and switch between customer
-and admin views. Preview mode uses simulated funds and requires no login,
-database, or `.env` settings. The full app uses the hosted setup below.
+and admin views. This mode requires no login, database, or `.env` settings. The full app uses the hosted setup below.
 
 ## Run locally with hosted PostgreSQL
 
