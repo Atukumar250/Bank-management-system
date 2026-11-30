@@ -4,11 +4,8 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-BASE_DIR = os.path.abspath(os.path.dirname(__file__))
-
-
 class BaseConfig:
-    SECRET_KEY: str = os.getenv("SECRET_KEY", "bank-mgmt-secret-key-2024")
+    SECRET_KEY: str = os.getenv("SECRET_KEY")
     SESSION_COOKIE_HTTPONLY: bool = True
     SESSION_COOKIE_SAMESITE: str = "Lax"
     SESSION_PERMANENT: bool = False
@@ -23,9 +20,6 @@ class BaseConfig:
 
 class DevelopmentConfig(BaseConfig):
     DEBUG: bool = True
-    SQLALCHEMY_DATABASE_URI: str = os.getenv(
-        "DATABASE_URL", f"sqlite:///{os.path.join(BASE_DIR, '..', 'bank.db')}"
-    )
 
 
 class TestingConfig(BaseConfig):
@@ -36,7 +30,6 @@ class TestingConfig(BaseConfig):
 
 class ProductionConfig(BaseConfig):
     DEBUG: bool = False
-    SQLALCHEMY_DATABASE_URI: str = os.getenv("DATABASE_URL", "")
 
 
 config_map = {

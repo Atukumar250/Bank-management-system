@@ -3,6 +3,8 @@ import os
 from logging.handlers import RotatingFileHandler
 
 from flask import Flask, render_template
+from sqlalchemy.engine import make_url
+from sqlalchemy.exc import ArgumentError
 
 from .config import DevelopmentConfig
 from .extensions import db, migrate, login_manager, csrf, limiter
@@ -12,6 +14,10 @@ def create_app(config_object=DevelopmentConfig):
     """Application factory."""
     app = Flask(__name__)
     app.config.from_object(config_object)
+    if not app.testing:
+        _configure_database(app)
+        if not app.config["SECRET_KEY"]:
+            raise RuntimeError("Set SECRET_KEY before starting SecureBank.")
 
     # Init extensions
     db.init_app(app)
@@ -52,6 +58,23 @@ def create_app(config_object=DevelopmentConfig):
     _configure_logging(app)
 
     return app
+
+
+def _configure_database(app: Flask) -> None:
+    database_url = os.getenv("DATABASE_URL", "").strip()
+    if database_url.startswith("postgres://"):
+        database_url = database_url.replace("postgres://", "postgresql://", 1)
+    try:
+        url = make_url(database_url)
+    except ArgumentError:
+        raise RuntimeError("Set DATABASE_URL to a hosted PostgreSQL or MySQL URL.") from None
+
+    if url.get_backend_name() not in {"postgresql", "mysql"} or not url.host:
+        raise RuntimeError("Set DATABASE_URL to a hosted PostgreSQL or MySQL URL.")
+    if url.get_backend_name() == "mysql" and url.drivername == "mysql":
+        url = url.set(drivername="mysql+pymysql")
+    app.config["SQLALCHEMY_DATABASE_URI"] = url
+    app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"pool_pre_ping": True}
 
 
 def _configure_logging(app: Flask) -> None:
